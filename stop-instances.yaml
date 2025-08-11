@@ -1,0 +1,35 @@
+---
+- name: Stop all AWS instances in a region
+  hosts: localhost
+  connection: local
+  gather_facts: no
+
+  vars:
+    aws_region: "ap-southeast-2"  # Change or override in AAP extra_vars
+
+  tasks:
+    - name: Gather EC2 instances
+      amazon.aws.ec2_instance_info:
+        region: "{{ aws_region }}"
+      register: ec2_info
+
+    - name: Filter running instances
+      set_fact:
+        running_instances: "{{ ec2_info.instances | selectattr('state.name', 'equalto', 'running') | map(attribute='instance_id') | list }}"
+
+    - name: Debug running instances
+      debug:
+        msg: "Instances to stop: {{ running_instances }}"
+      when: running_instances | length > 0
+
+    - name: Stop running instances
+      amazon.aws.ec2:
+        region: "{{ aws_region }}"
+        instance_ids: "{{ running_instances }}"
+        state: stopped
+      when: running_instances | length > 0
+
+    - name: No running instances found
+      debug:
+        msg: "No running instances found in region {{ aws_region }}"
+      when: running_instances | length == 0
