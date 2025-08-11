@@ -1,0 +1,35 @@
+---
+- name: Start all AWS instances in a region
+  hosts: localhost
+  connection: local
+  gather_facts: no
+
+  vars:
+    aws_region: "ap-southeast-2"  # Change or override in AAP extra_vars
+
+  tasks:
+    - name: Gather stopped EC2 instances
+      amazon.aws.ec2_instance_info:
+        region: "{{ aws_region }}"
+      register: ec2_info
+
+    - name: Filter stopped instances
+      set_fact:
+        stopped_instances: "{{ ec2_info.instances | selectattr('state.name', 'equalto', 'stopped') | map(attribute='instance_id') | list }}"
+
+    - name: Debug stopped instances
+      debug:
+        msg: "Instances to start: {{ stopped_instances }}"
+      when: stopped_instances | length > 0
+
+    - name: Start stopped instances
+      amazon.aws.ec2:
+        region: "{{ aws_region }}"
+        instance_ids: "{{ stopped_instances }}"
+        state: running
+      when: stopped_instances | length > 0
+
+    - name: No stopped instances found
+      debug:
+        msg: "No stopped instances found in region {{ aws_region }}"
+      when: stopped_instances | length == 0
