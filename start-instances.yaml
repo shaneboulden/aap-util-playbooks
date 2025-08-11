@@ -23,7 +23,7 @@
       when: stopped_instances | length > 0
 
     - name: Start stopped instances
-      amazon.aws.ec2:
+      amazon.aws.ec2_instance:
         region: "{{ aws_region }}"
         instance_ids: "{{ stopped_instances }}"
         state: running
